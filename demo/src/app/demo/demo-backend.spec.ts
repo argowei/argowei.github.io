@@ -9,6 +9,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { Alert, AlertPage, AlertsStatus } from '../core/alerts.models';
 import { Device } from '../core/device.models';
+import { DiscoveryInterfaceStatus } from '../core/discovery.models';
 import { EventPage } from '../core/event.models';
 import { Group } from '../core/group.models';
 import { Scan, ScanComparison, ScanWithPorts } from '../core/scan.models';
@@ -77,6 +78,7 @@ describe('demo backend', () => {
     await firstValueFrom(http.post('/api/auth/logout', null));
     expect(await statusOf(get(http, '/api/auth/me'))).toBe(401);
     expect(await statusOf(get(http, '/api/devices'))).toBe(401);
+    expect(await statusOf(get(http, '/api/discovery/status'))).toBe(401);
     expect(await statusOf(get(http, '/api/events'))).toBe(401);
     expect(await statusOf(get(http, '/api/devices/2/scans'))).toBe(401);
     expect(await statusOf(get(http, '/api/scan-schedules'))).toBe(401);
@@ -94,6 +96,23 @@ describe('demo backend', () => {
     const one = await get<Device>(http, `/api/devices/${devices[0].id}`);
     expect(one.id).toBe(devices[0].id);
     expect(await statusOf(get(http, '/api/devices/999'))).toBe(404);
+  });
+
+  it('shows both successful and failed discovery using only fixture data', async () => {
+    const http = client();
+    const [success, failure] = await get<DiscoveryInterfaceStatus[]>(http, '/api/discovery/status');
+    expect(success).toMatchObject({
+      interface: 'demo-lan',
+      last_success_at: '2026-06-01T11:59:00.000Z',
+      last_summary: { hosts_seen: 4 },
+      consecutive_failures: 0,
+    });
+    expect(failure).toMatchObject({
+      interface: 'demo-wifi',
+      last_success_at: null,
+      last_error: 'Simulated scan failure.',
+      consecutive_failures: 2,
+    });
   });
 
   it('applies a patch and derives the dependent fields', async () => {

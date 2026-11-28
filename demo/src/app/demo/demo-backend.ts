@@ -83,6 +83,7 @@ export function createDemoBackend(now = Date.now()): HttpInterceptorFn {
     }
 
     if (route('GET', /^\/devices$/)) return authenticated(() => ok(state.devices));
+    if (route('GET', /^\/discovery\/status$/)) return answer(() => state.discovery);
 
     let match: RegExpExecArray | null;
     if ((match = route('GET', /^\/devices\/(\d+)$/))) {
