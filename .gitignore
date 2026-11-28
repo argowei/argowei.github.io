@@ -1,0 +1,6 @@
+/.build/
+
+# Build caches from checkouts made before the frontend moved to .build/.
+/frontend/node_modules/
+/frontend/.angular/
+/frontend/dist/
