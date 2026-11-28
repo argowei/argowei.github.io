@@ -4,6 +4,7 @@
  */
 import { Alert, AlertsStatus } from '../core/alerts.models';
 import { Device, DeviceName, Evidence } from '../core/device.models';
+import { DiscoveryInterfaceStatus } from '../core/discovery.models';
 import { TimelineEvent } from '../core/event.models';
 import { Group } from '../core/group.models';
 import { ScanSchedule } from '../core/schedule.models';
@@ -11,6 +12,7 @@ import { ScanWithPorts } from '../core/scan.models';
 
 export interface DemoState {
   devices: Device[];
+  discovery: DiscoveryInterfaceStatus[];
   groups: Group[];
   alerts: Alert[];
   events: TimelineEvent[];
@@ -281,6 +283,36 @@ export function createDemoState(now = Date.now()): DemoState {
 
   const devices = SEEDS.map((seed, index) => seedDevice(seed, index, now, groups));
   const [, , laptop, printer, sensor] = devices;
+  const lastSuccess = iso(now, MINUTE);
+  const lastFailure = iso(now, 2 * MINUTE);
+  const discovery: DiscoveryInterfaceStatus[] = [
+    {
+      interface: 'demo-lan',
+      last_attempt_at: lastSuccess,
+      last_success_at: lastSuccess,
+      last_summary: {
+        hosts_seen: devices.filter((device) => device.is_online).length,
+        new_devices: 0,
+        new_addresses: 0,
+        reassigned_addresses: 0,
+        new_alerts: 0,
+        came_online: 0,
+        went_offline: 0,
+      },
+      last_error: null,
+      last_failure_at: null,
+      consecutive_failures: 0,
+    },
+    {
+      interface: 'demo-wifi',
+      last_attempt_at: lastFailure,
+      last_success_at: null,
+      last_summary: null,
+      last_error: 'Simulated scan failure.',
+      last_failure_at: lastFailure,
+      consecutive_failures: 2,
+    },
+  ];
 
   const alerts: Alert[] = [
     newDeviceAlert(3, printer, 5 * DAY, now, {
@@ -439,7 +471,7 @@ export function createDemoState(now = Date.now()): DemoState {
     },
   ];
 
-  const state = { devices, groups, alerts, events, scans, schedules };
+  const state = { devices, discovery, groups, alerts, events, scans, schedules };
   refreshGroupCounts(state);
   return state;
 }
