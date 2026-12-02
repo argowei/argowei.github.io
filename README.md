@@ -2,7 +2,7 @@
 
 This repository builds the [interactive Argowei demo](https://argowei.github.io/) from the [product dashboard](https://github.com/argowei/argowei/tree/main/frontend) and a browser-only API simulator. The exact dashboard revision is recorded in [`upstream-frontend.sha`](upstream-frontend.sha). [`demo/`](demo/) holds the simulator and the small patch that integrates it into the dashboard.
 
-The demo uses only synthetic devices, documentation IP addresses (`192.0.2.0/24`) and locally administered MAC addresses. Discovery shows sample interface outcomes. Port scans return simulated results immediately, and schedules can be edited without executing. The static schedule preview supports daily expressions in UTC. The inventory JSON download contains the simulated rows selected by the current filters. Any credentials sign in. Changes stay in the current browser tab and disappear on reload. No API server or network scanner is contacted.
+The demo uses only synthetic devices, documentation IP addresses (`192.0.2.0/24`) and locally administered MAC addresses. Discovery shows sample interface outcomes. The topology and the inventory live column use the same synthetic devices and local observations. Port scans return simulated results immediately, and schedules can be edited without executing. The static schedule preview supports daily expressions in UTC. The inventory JSON download contains the simulated rows selected by the current filters. Any credentials sign in. Changes stay in the current browser tab and disappear on reload. No API server or network scanner is contacted.
 
 ## Develop locally
 
