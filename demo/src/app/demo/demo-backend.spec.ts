@@ -12,6 +12,7 @@ import { Device } from '../core/device.models';
 import { DiscoveryInterfaceStatus } from '../core/discovery.models';
 import { EventPage } from '../core/event.models';
 import { Group } from '../core/group.models';
+import { ObservationSnapshot } from '../core/observations.service';
 import { Scan, ScanComparison, ScanWithPorts } from '../core/scan.models';
 import { CronPreview, ScanSchedule } from '../core/schedule.models';
 import { createDemoBackend } from './demo-backend';
@@ -79,6 +80,7 @@ describe('demo backend', () => {
     expect(await statusOf(get(http, '/api/auth/me'))).toBe(401);
     expect(await statusOf(get(http, '/api/devices'))).toBe(401);
     expect(await statusOf(get(http, '/api/discovery/status'))).toBe(401);
+    expect(await statusOf(get(http, '/api/observations'))).toBe(401);
     expect(await statusOf(get(http, '/api/events'))).toBe(401);
     expect(await statusOf(get(http, '/api/devices/2/scans'))).toBe(401);
     expect(await statusOf(get(http, '/api/scan-schedules'))).toBe(401);
@@ -113,6 +115,20 @@ describe('demo backend', () => {
       last_error: 'Simulated scan failure.',
       consecutive_failures: 2,
     });
+  });
+
+  it('uses only seeded inventory devices as topology peers', async () => {
+    const http = client();
+    const [gateway, server] = await get<Device[]>(http, '/api/devices');
+    const { interfaces, checkedAt } = await get<ObservationSnapshot>(http, '/api/observations');
+    expect(Date.parse(checkedAt!)).not.toBeNaN();
+    expect(interfaces.map((entry) => entry.name)).toEqual(['demo-lan', 'demo-wifi']);
+    expect(interfaces[0].devices[gateway.id]).toMatchObject({
+      gateway: true,
+      states: ['REACHABLE'],
+    });
+    expect(interfaces[0].devices[server.id]).toMatchObject({ gateway: false, tcpSessions: 1 });
+    expect(interfaces[1].devices).toEqual({});
   });
 
   it('applies a patch and derives the dependent fields', async () => {

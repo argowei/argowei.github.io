@@ -9,6 +9,7 @@ import { Observable, of, throwError } from 'rxjs';
 
 import { Alert } from '../core/alerts.models';
 import { API_BASE } from '../core/api';
+import { ObservationSnapshot } from '../core/observations.service';
 import { DEVICE_TYPES, Device, DevicePatch, TRUST_LEVELS } from '../core/device.models';
 import { ScanProfile } from '../core/scan.models';
 import { ScheduleInput } from '../core/schedule.models';
@@ -84,6 +85,28 @@ export function createDemoBackend(now = Date.now()): HttpInterceptorFn {
 
     if (route('GET', /^\/devices$/)) return authenticated(() => ok(state.devices));
     if (route('GET', /^\/discovery\/status$/)) return answer(() => state.discovery);
+    if (route('GET', /^\/observations$/)) {
+      return answer((): ObservationSnapshot => ({
+        checkedAt: new Date().toISOString(),
+        interfaces: state.discovery.map(({ interface: name }, index) => ({
+          name,
+          devices: Object.fromEntries(
+            state.devices
+              .filter(() => index === 0)
+              .map((device) => [
+                device.id,
+                {
+                  lastSeen: device.last_seen,
+                  gateway: device.name === 'lab-router',
+                  mappingChanged: false,
+                  states: device.is_online ? ['REACHABLE'] : ['STALE'],
+                  tcpSessions: device.name === 'lab-server' ? 1 : 0,
+                },
+              ]),
+          ),
+        })),
+      }));
+    }
 
     let match: RegExpExecArray | null;
     if ((match = route('GET', /^\/devices\/(\d+)$/))) {
