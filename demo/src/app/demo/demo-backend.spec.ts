@@ -13,10 +13,12 @@ import { DiscoveryInterfaceStatus } from '../core/discovery.models';
 import { EventPage } from '../core/event.models';
 import { Group } from '../core/group.models';
 import { ObservationSnapshot } from '../core/observations.service';
+import { DeviceRisk } from '../core/risk.models';
 import { Scan, ScanComparison, ScanWithPorts } from '../core/scan.models';
 import { CronPreview, ScanSchedule } from '../core/schedule.models';
 import { createDemoBackend } from './demo-backend';
 import { createDemoState } from './demo-data';
+import { demoRisk } from './demo-risk';
 
 const NOW = Date.parse('2026-06-01T12:00:00Z');
 
@@ -131,6 +133,7 @@ describe('demo backend', () => {
     expect(await statusOf(get(http, '/api/observations'))).toBe(401);
     expect(await statusOf(get(http, '/api/events'))).toBe(401);
     expect(await statusOf(get(http, '/api/devices/2/scans'))).toBe(401);
+    expect(await statusOf(get(http, '/api/devices/2/risk'))).toBe(401);
     expect(await statusOf(get(http, '/api/scan-schedules'))).toBe(401);
 
     await firstValueFrom(http.post('/api/auth/login', { username: 'x', password: 'y' }));
@@ -379,6 +382,68 @@ describe('demo backend', () => {
       started.id,
     );
     expect(await statusOf(get(http, '/api/scans/999'))).toBe(404);
+  });
+
+  it('explains the server score and clears the opening after a new unchanged result', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+    try {
+      const http = client();
+      const read = () => get<DeviceRisk>(http, '/api/devices/2/risk');
+      const initial = await read();
+      expect(initial).toMatchObject({
+        score: 0,
+        trust_level: 'trusted',
+        contributions: [
+          { signal: 'new_open_port', points: 20 },
+          { signal: 'manually_trusted', points: -20 },
+        ],
+        gaps: ['local_address'],
+        ports: { state: 'compared', opened: 1, uncompared: 0 },
+        ports_expire_at: '2026-06-02T11:40:02.000Z',
+      });
+      expect(initial.scans.map((scan) => scan.id)).toEqual([2, 1]);
+      expect(Object.keys(initial.scans[0]).sort()).toEqual(['finished_at', 'id', 'started_at']);
+      expect((await get<ScanWithPorts>(http, '/api/scans/1')).ports).toContainEqual(
+        expect.objectContaining({ port: 80, protocol: 'tcp', state: 'closed' }),
+      );
+      await firstValueFrom(http.patch('/api/devices/2', { trust_level: 'unknown' }));
+      expect((await read()).score).toBe(40);
+      await firstValueFrom(http.post('/api/devices/2/scans', { profile: 'service' }));
+      expect(await read()).toMatchObject({
+        score: 20,
+        contributions: [{ signal: 'unknown_device', points: 20 }],
+        ports: { state: 'compared', opened: 0 },
+        ports_expire_at: '2026-06-02T11:56:00.000Z',
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps missing and expired samples separate from a confirmed change', async () => {
+    const http = client();
+    expect(await statusOf(get(http, '/api/devices/999/risk'))).toBe(404);
+    expect(await get<DeviceRisk>(http, '/api/devices/4/risk')).toMatchObject({
+      score: 20,
+      gaps: ['local_address', 'no_scan_comparison'],
+      unavailable_reason: 'insufficient_history',
+    });
+
+    const state = createDemoState(NOW);
+    const server = state.devices[1];
+    server.trust_level = 'normal';
+    const expires = Date.parse(demoRisk(state, server, NOW).ports_expire_at!);
+    expect(demoRisk(state, server, expires)).toMatchObject({
+      score: 0,
+      unavailable_reason: 'expired',
+      ports_expire_at: null,
+    });
+    state.scans[1].ports = state.scans[1].ports.filter((row) => row.port !== 80);
+    expect(demoRisk(state, server, NOW)).toMatchObject({
+      score: 0,
+      gaps: ['local_address', 'uncompared_ports'],
+      ports: { state: 'compared', opened: 0, uncompared: 1 },
+    });
   });
 
   it('previews and edits demo schedules without pretending to run them', async () => {

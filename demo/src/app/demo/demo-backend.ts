@@ -32,6 +32,7 @@ import {
   scanResult,
   startScan,
 } from './demo-features';
+import { demoRisk } from './demo-risk';
 
 // Keep both active and older pages reachable with this small fixture.
 const ALERT_PAGE_SIZE = 2;
@@ -118,6 +119,11 @@ export function createDemoBackend(now = Date.now()): HttpInterceptorFn {
     let match: RegExpExecArray | null;
     if ((match = route('GET', /^\/devices\/(\d+)$/))) {
       return authenticated(() => withDevice(state, match![1], (device) => ok(device)));
+    }
+    if ((match = route('GET', /^\/devices\/(\d+)\/risk$/))) {
+      return authenticated(() =>
+        withDevice(state, match![1], (device) => ok(demoRisk(state, device))),
+      );
     }
     if ((match = route('PATCH', /^\/devices\/(\d+)$/))) {
       return authenticated(() =>
