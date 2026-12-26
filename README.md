@@ -8,14 +8,14 @@ The demo uses only synthetic devices, documentation IP addresses (`192.0.2.0/24`
 
 1. Open the [overview](https://argowei.github.io/overview/) and select the rightmost bar. The interval stays fixed while you inspect its events.
 2. Open the [Build server](https://argowei.github.io/devices/2/) and select **Scans**. Compare the simulated results to see when HTTP appeared.
-3. Return to the overview and select **Needs review** to see [devices with unknown or suspicious trust](https://argowei.github.io/devices/?trust=review). Open a device, edit its trust level and return to check how the distribution changes.
-4. Switch to **7d** and use **Export report**. The Markdown file contains aggregate counts and timestamps and identifies the synthetic source. The selected period covers the whole chart.
+3. Return to the overview and select **Needs review** to see [devices with unknown or suspicious trust](https://argowei.github.io/devices/?trust=review). Open the Office printer, change **Trust level** to **normal** and choose **Save**. Follow **Needs review** above the profile. The printer has left the review list. Select **Clear filters** to see it in the full inventory.
+4. Return to the overview, switch to **7d** and use **Export report**. The Markdown file contains aggregate counts and timestamps and identifies the synthetic source. The selected period covers the whole chart.
 
 To try the editor, change the label on the [Office printer](https://argowei.github.io/devices/4/) and follow **All devices**. Choose **Keep editing** or press Escape to return to the draft. **Discard changes** leaves the profile without applying the edits. **Save** updates only the current simulation. Reloading resets both saved changes and drafts.
 
 When using a keyboard, press **Tab** on first load to reach **Skip to main content**. A new dashboard view starts at the top. Changing inventory filters keeps focus on the control.
 
-You can also open the [topology](https://argowei.github.io/topology/) or [timeline](https://argowei.github.io/events/) directly. A shared link preserves the view and any status or trust filters. It opens a fresh simulation, so edits made in another tab are absent.
+You can also open the [topology](https://argowei.github.io/topology/) or [timeline](https://argowei.github.io/events/) directly. Status and trust filters travel with links between the inventory and a device. Search text, type, group and sort order reset when you leave the list. A shared link opens a fresh simulation, so edits made in another tab are absent.
 
 The time series is a fixed scenario relative to the page load. The simulated Wi-Fi interface failure illustrates how the dashboard handles incomplete discovery. Neither the topology nor the event counts say anything about the visitor’s actual network.
 
