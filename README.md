@@ -6,10 +6,12 @@ The demo uses only synthetic devices, documentation IP addresses (`192.0.2.0/24`
 
 ## Explore the simulation
 
-1. Open the [overview](https://argowei.github.io/) and select the rightmost bar. The interval stays fixed while you inspect its events.
-2. Follow **Build server** to **Scans**. Compare the simulated results to see when HTTP appeared.
-3. Return to the overview and select **Needs review** to see devices with unknown or suspicious trust. Open a device, edit its trust level and return to check how the distribution changes.
+1. Open the [overview](https://argowei.github.io/overview/) and select the rightmost bar. The interval stays fixed while you inspect its events.
+2. Open the [Build server](https://argowei.github.io/devices/2/) and select **Scans**. Compare the simulated results to see when HTTP appeared.
+3. Return to the overview and select **Needs review** to see [devices with unknown or suspicious trust](https://argowei.github.io/devices/?trust=review). Open a device, edit its trust level and return to check how the distribution changes.
 4. Switch to **7d** and use **Export report**. The Markdown file contains aggregate counts and timestamps and identifies the synthetic source. The selected period covers the whole chart.
+
+You can also open the [topology](https://argowei.github.io/topology/) or [timeline](https://argowei.github.io/events/) directly. A shared link preserves the view and any status or trust filters. It opens a fresh simulation, so edits made in another tab are absent.
 
 The time series is a fixed scenario relative to the page load. The simulated Wi-Fi interface failure illustrates how the dashboard handles incomplete discovery. Neither the topology nor the event counts say anything about the visitor’s actual network.
 
@@ -27,7 +29,9 @@ npm run format:check
 npm run build
 ```
 
-`npm start` serves the demo locally. `npm run build` produces `.build/frontend/dist/frontend/browser/` and copies `index.html` to `404.html` for deep links on GitHub Pages. If the pinned commit is already in a local application checkout, pass that checkout to `bash scripts/prepare-frontend.sh ../argowei`.
+`npm start` serves the demo locally. If the pinned commit is already in a local application checkout, pass that checkout to `bash scripts/prepare-frontend.sh ../argowei`.
+
+The production build writes to `.build/frontend/dist/frontend/browser/`. [The postbuild script](scripts/build-pages.mjs) creates a directory index for each [dashboard view](demo/src/app/demo/demo-pages.ts) and each seeded device. GitHub Pages can then serve direct visits and reloads with HTTP 200. Only the HTML entry point varies by page. All views load the same JavaScript and CSS assets from the site root. Unknown paths still use the router fallback in `404.html` and return HTTP 404.
 
 ## Publish
 
