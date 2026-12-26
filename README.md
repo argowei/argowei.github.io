@@ -15,6 +15,8 @@ In a fresh [Build server profile](https://argowei.github.io/devices/2/), open **
 
 Under **Overview**, save **unknown** as the trust level. The score rises to 40. Run another simulated scan from **Scans** and return to **Risk**. The unchanged pair leaves only 20 points for unknown trust. The weights stay the same throughout. The demo models these rules for its fixed private MACs and documentation addresses. It never evaluates the visitor’s devices.
 
+Expand **Assessment history**. Open **Trust changed** to see how scans #1 and #2 contributed to the earlier score of 40. Open **Scan completed** to compare the later score of 20 using scans #2 and #3. History starts empty on page load. Each device keeps up to 50 assessments from trust changes and completed scans in the current tab. Reloading clears them.
+
 In [Alerts](https://argowei.github.io/alerts/), **Active** includes one open alert and two acknowledged alerts. The sidebar counts only the open one. The demo uses two alerts per page. Choose **Load more** to see the older Build server alert. Automatic list updates pause while you read. Use the keyboard to **Resolve** the Build server alert. The list stays paused and focus returns to the Office printer. Choose **Show latest** to return to the first page, then **Resolved** to see the Test laptop.
 
 Open **Webhook delivery** to see the default disabled state. The public demo has no destination, sends no notifications and rejects test requests in the browser.

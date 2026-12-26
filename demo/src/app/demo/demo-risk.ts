@@ -1,9 +1,15 @@
 import type { Device } from '../core/device.models';
-import type { DeviceRisk, RiskWeights } from '../core/risk.models';
+import type {
+  AssessmentHistory,
+  DeviceRisk,
+  RiskWeights,
+  SavedAssessment,
+} from '../core/risk.models';
 import type { ScanWithPorts } from '../core/scan.models';
 import type { DemoState } from './demo-data';
 
 const DAY = 24 * 60 * 60 * 1000;
+const HISTORY_LIMIT = 50;
 const WEIGHTS: Readonly<RiskWeights> = {
   unknown_device: 20,
   unknown_vendor: 15,
@@ -16,7 +22,11 @@ type FinishedScan = ScanWithPorts & { finished_at: string };
  * Only the demo scenario: each device has one fixed documentation address
  * and a private MAC. Trust edits and new simulated results live in this tab.
  */
-export function demoRisk(state: DemoState, device: Device, now = Date.now()): DeviceRisk {
+export function demoRisk(
+  state: DemoState,
+  device: Device,
+  now = Date.now(),
+): SavedAssessment['review'] {
   const scans = state.scans
     .filter((scan) => scan.device_id === device.id && scan.status === 'completed')
     .sort((a, b) => b.id - a.id)
@@ -53,6 +63,28 @@ export function demoRisk(state: DemoState, device: Device, now = Date.now()): De
     scans: scans.map(({ id, started_at, finished_at }) => ({ id, started_at, finished_at })),
     ...evidence,
   };
+}
+
+/** Only events in this tab have a known assessment at the time of the change. */
+export function saveAssessment(
+  state: DemoState,
+  device: Device,
+  reason: SavedAssessment['reason'],
+  now = Date.now(),
+): void {
+  const items = state.assessments.get(device.id) ?? [];
+  items.unshift({
+    id: state.nextAssessmentId++,
+    reason,
+    schema_version: 1,
+    review: demoRisk(state, device, now),
+  });
+  items.splice(HISTORY_LIMIT);
+  state.assessments.set(device.id, items);
+}
+
+export function assessmentHistory(state: DemoState, device: Device): AssessmentHistory {
+  return { limit: HISTORY_LIMIT, items: state.assessments.get(device.id) ?? [] };
 }
 
 type PortEvidence = Pick<DeviceRisk, 'ports' | 'ports_expire_at' | 'unavailable_reason'>;

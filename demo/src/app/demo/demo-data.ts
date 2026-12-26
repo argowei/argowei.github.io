@@ -7,6 +7,7 @@ import type { Device, DeviceName, Evidence } from '../core/device.models';
 import type { DiscoveryInterfaceStatus } from '../core/discovery.models';
 import type { TimelineEvent } from '../core/event.models';
 import type { Group } from '../core/group.models';
+import type { SavedAssessment } from '../core/risk.models';
 import type { ScanSchedule } from '../core/schedule.models';
 import type { ScanWithPorts } from '../core/scan.models';
 
@@ -18,6 +19,8 @@ export interface DemoState {
   events: TimelineEvent[];
   scans: ScanWithPorts[];
   schedules: ScanSchedule[];
+  assessments: Map<number, SavedAssessment[]>;
+  nextAssessmentId: number;
 }
 
 const MINUTE = 60_000;
@@ -525,7 +528,17 @@ export function createDemoState(now = Date.now()): DemoState {
     },
   ];
 
-  const state = { devices, discovery, groups, alerts, events, scans, schedules };
+  const state: DemoState = {
+    devices,
+    discovery,
+    groups,
+    alerts,
+    events,
+    scans,
+    schedules,
+    assessments: new Map(),
+    nextAssessmentId: 1,
+  };
   refreshGroupCounts(state);
   return state;
 }

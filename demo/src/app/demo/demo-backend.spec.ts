@@ -13,7 +13,7 @@ import { DiscoveryInterfaceStatus } from '../core/discovery.models';
 import { EventPage } from '../core/event.models';
 import { Group } from '../core/group.models';
 import { ObservationSnapshot } from '../core/observations.service';
-import { DeviceRisk } from '../core/risk.models';
+import { AssessmentHistory, DeviceRisk } from '../core/risk.models';
 import { Scan, ScanComparison, ScanWithPorts } from '../core/scan.models';
 import { CronPreview, ScanSchedule } from '../core/schedule.models';
 import { createDemoBackend } from './demo-backend';
@@ -134,6 +134,7 @@ describe('demo backend', () => {
     expect(await statusOf(get(http, '/api/events'))).toBe(401);
     expect(await statusOf(get(http, '/api/devices/2/scans'))).toBe(401);
     expect(await statusOf(get(http, '/api/devices/2/risk'))).toBe(401);
+    expect(await statusOf(get(http, '/api/devices/2/risk/history'))).toBe(401);
     expect(await statusOf(get(http, '/api/scan-schedules'))).toBe(401);
 
     await firstValueFrom(http.post('/api/auth/login', { username: 'x', password: 'y' }));
@@ -389,7 +390,9 @@ describe('demo backend', () => {
     try {
       const http = client();
       const read = () => get<DeviceRisk>(http, '/api/devices/2/risk');
+      const history = () => get<AssessmentHistory>(http, '/api/devices/2/risk/history');
       const initial = await read();
+      expect(await history()).toEqual({ limit: 50, items: [] });
       expect(initial).toMatchObject({
         score: 0,
         trust_level: 'trusted',
@@ -413,18 +416,64 @@ describe('demo backend', () => {
         expect.objectContaining({ port: 80, protocol: 'tcp', state: 'closed' }),
       );
       await firstValueFrom(http.patch('/api/devices/2', { trust_level: 'unknown' }));
-      expect((await read()).score).toBe(40);
+      const changed = await read();
+      expect(changed.score).toBe(40);
+      vi.setSystemTime(NOW + 1000);
       await firstValueFrom(http.post('/api/devices/2/scans', { profile: 'service' }));
-      expect(await read()).toMatchObject({
+      const scanned = await read();
+      expect(scanned).toMatchObject({
         score: 20,
         weights: initial.weights,
         contributions: [{ signal: 'unknown_device', points: 20 }],
         ports: { state: 'compared', opened: 0 },
         ports_expire_at: '2026-06-02T11:56:00.000Z',
       });
+      const saved = await history();
+      expect(saved.items).toEqual([
+        { id: 2, reason: 'scan_completed', schema_version: 1, review: scanned },
+        { id: 1, reason: 'trust_changed', schema_version: 1, review: changed },
+      ]);
+      expect(JSON.stringify(saved)).not.toMatch(/192\.0\.2\.|nginx|OpenSSH/);
+      vi.setSystemTime(NOW + 24 * 60 * 60 * 1000);
+      expect((await read()).unavailable_reason).toBe('unverified_address');
+      expect(await history()).toEqual(saved);
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('only records successful trust changes or completed scans and caps each device independently', async () => {
+    const http = client();
+    const history = (id: number) =>
+      get<AssessmentHistory>(http, '/api/devices/' + id + '/risk/history');
+    expect(await statusOf(history(999))).toBe(404);
+    await firstValueFrom(
+      http.patch('/api/devices/2', { trust_level: 'trusted', notes: 'ignored' }),
+    );
+    expect(
+      await statusOf(
+        firstValueFrom(http.patch('/api/devices/2', { trust_level: 'normal', group_id: -1 })),
+      ),
+    ).toBe(400);
+    expect(
+      await statusOf(firstValueFrom(http.post('/api/devices/2/scans', { profile: 'invalid' }))),
+    ).toBe(400);
+    expect((await history(2)).items).toHaveLength(0);
+
+    await firstValueFrom(http.patch('/api/devices/4', { trust_level: 'normal' }));
+    for (let i = 0; i < 51; i++) {
+      await firstValueFrom(
+        http.patch('/api/devices/2', { trust_level: i % 2 ? 'normal' : 'unknown' }),
+      );
+    }
+    const { items } = await history(2);
+    expect(items).toHaveLength(50);
+    expect(items[0].id).toBe(52);
+    expect(items.at(-1)?.id).toBe(3);
+    expect(items.every((item) => item.review.device_id === 2)).toBe(true);
+    items[0].review.score = 99;
+    expect((await history(2)).items[0].review.score).not.toBe(99);
+    expect((await history(4)).items).toMatchObject([{ id: 1, review: { device_id: 4 } }]);
   });
 
   it('keeps missing and expired samples separate from a confirmed change', async () => {
