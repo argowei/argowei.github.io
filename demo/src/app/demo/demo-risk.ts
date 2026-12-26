@@ -69,7 +69,7 @@ export function demoRisk(
 export function saveAssessment(
   state: DemoState,
   device: Device,
-  reason: SavedAssessment['reason'],
+  reason: 'device_discovered' | 'trust_changed' | 'scan_completed',
   now = Date.now(),
 ): void {
   const items = state.assessments.get(device.id) ?? [];
@@ -87,16 +87,8 @@ export function saveAssessment(
   state.assessments.set(device.id, items);
 }
 
-export function assessmentHistory(
-  state: DemoState,
-  device: Device,
-  includeDiscovery: boolean,
-): AssessmentHistory {
-  const items = state.assessments.get(device.id) ?? [];
-  return {
-    limit: HISTORY_LIMIT,
-    items: includeDiscovery ? items : items.filter((item) => item.reason !== 'device_discovered'),
-  };
+export function assessmentHistory(state: DemoState, device: Device): AssessmentHistory {
+  return { limit: HISTORY_LIMIT, items: state.assessments.get(device.id) ?? [] };
 }
 
 type PortEvidence = Pick<DeviceRisk, 'ports' | 'ports_expire_at' | 'unavailable_reason'>;

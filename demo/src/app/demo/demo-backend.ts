@@ -131,11 +131,7 @@ export function createDemoBackend(now = Date.now(), entryPath = '/'): HttpInterc
     }
     if ((match = route('GET', /^\/devices\/(\d+)\/risk\/history$/))) {
       return authenticated(() =>
-        withDevice(state, match![1], (device) =>
-          ok(
-            assessmentHistory(state, device, url.searchParams.get('include_discovery') === 'true'),
-          ),
-        ),
+        withDevice(state, match![1], (device) => ok(assessmentHistory(state, device))),
       );
     }
     if ((match = route('PATCH', /^\/devices\/(\d+)$/))) {
