@@ -19,6 +19,8 @@ To try the editor, change the label on the [Office printer](https://argowei.gith
 
 When using a keyboard, press **Tab** on first load to reach **Skip to main content**. A new dashboard view starts at the top. Changing inventory filters keeps focus on the control.
 
+In the [Office printer timeline](https://argowei.github.io/events/?device=4), expand **Offline evidence** on the newest event. Three missed scans met the count minimum exactly. Ten minutes of silence exceeded the 90-second minimum. The two timestamps let you check that interval. These observations explain the decision, but cannot distinguish sleep from disconnection.
+
 You can also open the [topology](https://argowei.github.io/topology/) or [timeline](https://argowei.github.io/events/) directly. Status and trust filters travel with links between the inventory and a device. Search text, type, group and sort order reset when you leave the list. A shared link opens a fresh simulation, so edits made in another tab are absent.
 
 The time series is a fixed scenario relative to the page load. The simulated Wi-Fi interface failure illustrates how the dashboard handles incomplete discovery. Neither the topology nor the event counts say anything about the visitor’s actual network.

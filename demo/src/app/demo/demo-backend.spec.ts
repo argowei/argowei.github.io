@@ -70,6 +70,23 @@ describe('demo data', () => {
     );
   });
 
+  it('keeps the printer evidence consistent with its last sighting and the walkthrough', () => {
+    const { events, devices } = createDemoState(NOW);
+    const printer = devices.find((device) => device.id === 4)!;
+    const latest = events.find((entry) => entry.device?.id === printer.id)!;
+    expect(latest).toMatchObject({
+      type: 'device.offline',
+      schema_version: 1,
+      payload: {
+        last_seen: printer.last_seen,
+        missed_scans: 3,
+        silent_for_secs: 600,
+        policy: { offline_after_missed_scans: 3, offline_after_secs: 90 },
+      },
+    });
+    expect(Date.parse(latest.occurred_at) - Date.parse(printer.last_seen)).toBe(600_000);
+  });
+
   it('records each return against the preceding departure of that device', () => {
     const { events } = createDemoState(NOW);
     for (const entry of events.filter((item) => item.type === 'device.online')) {
