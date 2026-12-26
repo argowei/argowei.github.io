@@ -1,23 +1,25 @@
 --- a/package.json
 +++ b/package.json
-@@ -3,8 +3,9 @@
+@@ -3,8 +3,10 @@
    "version": "0.0.0",
++  "type": "module",
    "scripts": {
      "ng": "ng",
 -    "start": "ng serve --proxy-config proxy.conf.cjs",
 +    "start": "ng serve",
      "build": "ng build",
-+    "postbuild": "node -e \"require('fs').copyFileSync('dist/frontend/browser/index.html', 'dist/frontend/browser/404.html')\"",
++    "postbuild": "node build-pages.mjs && node --test build-pages.test.mjs",
      "watch": "ng build --watch --configuration development",
      "test": "ng test",
      "lint": "eslint .",
 --- a/src/app/app.config.ts
 +++ b/src/app/app.config.ts
-@@ -4,11 +4,14 @@
+@@ -4,11 +4,15 @@
  
  import { routes } from './app.routes';
  import { authInterceptor } from './core/auth.interceptor';
 +import { SYNTHETIC_DATA } from './core/data-source';
++import { demoRoutes } from './demo/demo-pages';
 +import { backendInterceptors } from './environment';
  
  export const appConfig: ApplicationConfig = {
@@ -26,7 +28,8 @@
 -    provideHttpClient(withInterceptors([authInterceptor])),
 +    { provide: SYNTHETIC_DATA, useValue: true },
 +    provideHttpClient(withInterceptors([authInterceptor, ...backendInterceptors])),
-     provideRouter(routes, withComponentInputBinding()),
+-    provideRouter(routes, withComponentInputBinding()),
++    provideRouter(demoRoutes(routes), withComponentInputBinding()),
    ],
  };
 --- a/src/app/app.ts
@@ -101,12 +104,16 @@
    protected readonly loading = signal(true);
 --- a/src/index.html
 +++ b/src/index.html
-@@ -2,7 +2,7 @@
+@@ -2,7 +2,11 @@
  <html lang="en">
    <head>
      <meta charset="utf-8" />
 -    <title>Argowei</title>
 +    <title>Argowei Demo</title>
++    <meta
++      name="description"
++      content="Explore Argowei with simulated devices, network topology and event history. The demo runs in your browser and never scans your network."
++    />
      <base href="/" />
      <meta name="viewport" content="width=device-width, initial-scale=1" />
      <link rel="icon" type="image/png" href="argowei-owl.png" />

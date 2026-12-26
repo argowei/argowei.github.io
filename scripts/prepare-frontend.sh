@@ -22,6 +22,7 @@ fi
 git -C "$source" archive "$revision" frontend | tar -x -C "$stage"
 git -C "$stage/frontend" apply "$root/demo/frontend.patch"
 cp -a "$root/demo/src/." "$stage/frontend/src/"
+cp "$root/scripts/build-pages.mjs" "$root/scripts/build-pages.test.mjs" "$stage/frontend/"
 
 mkdir -p "$root/.build/frontend"
 rsync -a --delete --exclude='/node_modules' --exclude='/.angular' --exclude='/dist' \

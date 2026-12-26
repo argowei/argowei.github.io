@@ -2,13 +2,13 @@
  * Self-contained synthetic data for the static demo. RFC 5737 documentation
  * addresses and locally administered MACs represent no real network identity.
  */
-import { Alert, AlertsStatus } from '../core/alerts.models';
-import { Device, DeviceName, Evidence } from '../core/device.models';
-import { DiscoveryInterfaceStatus } from '../core/discovery.models';
-import { TimelineEvent } from '../core/event.models';
-import { Group } from '../core/group.models';
-import { ScanSchedule } from '../core/schedule.models';
-import { ScanWithPorts } from '../core/scan.models';
+import type { Alert, AlertsStatus } from '../core/alerts.models';
+import type { Device, DeviceName, Evidence } from '../core/device.models';
+import type { DiscoveryInterfaceStatus } from '../core/discovery.models';
+import type { TimelineEvent } from '../core/event.models';
+import type { Group } from '../core/group.models';
+import type { ScanSchedule } from '../core/schedule.models';
+import type { ScanWithPorts } from '../core/scan.models';
 
 export interface DemoState {
   devices: Device[];
