@@ -14,12 +14,11 @@
      "lint": "eslint .",
 --- a/src/app/app.config.ts
 +++ b/src/app/app.config.ts
-@@ -4,11 +4,15 @@
+@@ -4,11 +4,14 @@
  
  import { routes } from './app.routes';
  import { authInterceptor } from './core/auth.interceptor';
 +import { SYNTHETIC_DATA } from './core/data-source';
-+import { demoRoutes } from './demo/demo-pages';
 +import { backendInterceptors } from './environment';
  
  export const appConfig: ApplicationConfig = {
@@ -28,25 +27,23 @@
 -    provideHttpClient(withInterceptors([authInterceptor])),
 +    { provide: SYNTHETIC_DATA, useValue: true },
 +    provideHttpClient(withInterceptors([authInterceptor, ...backendInterceptors])),
--    provideRouter(routes, withComponentInputBinding()),
-+    provideRouter(demoRoutes(routes), withComponentInputBinding()),
+     provideRouter(routes, withComponentInputBinding(), withInMemoryScrolling()),
    ],
  };
 --- a/src/app/app.ts
 +++ b/src/app/app.ts
-@@ -20,6 +20,8 @@
- /** How often the top bar checks that the API is reachable. */
- const HEALTH_POLL_MS = 30_000;
+@@ -17,6 +17,7 @@
  import { API_BASE } from './core/api';
-+
+ import { AuthService } from './core/auth.service';
+ import { poll } from './core/poll';
 +import { DEMO_MODE } from './environment';
+ import { PageContent } from './page-content';
  
- const SIDEBAR_PREFERENCE = 'argowei.sidebar.collapsed';
- const MOBILE_NAVIGATION = '(max-width: 780px)';
-@@ -244,6 +246,19 @@
+ /** How often the top bar checks that the API is reachable. */
+@@ -248,6 +249,19 @@
          </dialog>
        }
-       <main>
+       <main appPageContent #content="appPageContent">
 +        @if (demo) {
 +          <p class="demo-banner" role="note">
 +            <strong
@@ -63,7 +60,7 @@
          <router-outlet />
        </main>
      </div>
-@@ -257,6 +272,7 @@
+@@ -261,6 +275,7 @@
    private readonly alerts = inject(AlertsService);
    private readonly alertPollMs = inject(ALERT_POLL_MS);
  
@@ -71,6 +68,15 @@
    protected readonly backend = signal('checking…');
  
    protected readonly sidebarCollapsed = signal(readSidebarPreference());
+--- a/src/app/page-titles.ts
++++ b/src/app/page-titles.ts
+@@ -15,5 +15,5 @@
+ export function pageTitle(path: string): string {
+   const name = pageNames.get(path);
+   if (!name) throw new Error(`Missing page name for ${path}`);
+-  return `${name} · Argowei`;
++  return `${name} · Argowei Demo`;
+ }
 --- a/src/app/features/schedules/schedule-list.ts
 +++ b/src/app/features/schedules/schedule-list.ts
 @@ -22,6 +22,7 @@
