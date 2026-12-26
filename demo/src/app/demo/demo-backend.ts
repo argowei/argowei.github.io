@@ -7,7 +7,7 @@ import {
 } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
 
-import { Alert } from '../core/alerts.models';
+import { Alert, WebhookStatus } from '../core/alerts.models';
 import { API_BASE } from '../core/api';
 import { ObservationSnapshot } from '../core/observations.service';
 import { DEVICE_TYPES, Device, DevicePatch, TRUST_LEVELS } from '../core/device.models';
@@ -176,6 +176,23 @@ export function createDemoBackend(now = Date.now()): HttpInterceptorFn {
 
     if (route('GET', /^\/alerts$/)) return authenticated(() => ok(listAlerts(state, url)));
     if (route('GET', /^\/alerts\/status$/)) return authenticated(() => ok(alertsStatus(state)));
+    if (route('GET', /^\/alerts\/webhook$/)) {
+      return authenticated(() =>
+        ok({
+          mode: 'disabled',
+          delivered: 0,
+          failed: 0,
+          dropped: 0,
+          last_success_at: null,
+          last_failure_at: null,
+          last_failure: null,
+          test: 'idle',
+        } satisfies WebhookStatus),
+      );
+    }
+    if (route('POST', /^\/alerts\/webhook\/test$/)) {
+      return authenticated(() => fail(409, 'webhook unavailable', request));
+    }
     if ((match = route('POST', /^\/alerts\/(\d+)\/(acknowledge|resolve)$/))) {
       return authenticated(() => transitionAlert(state, Number(match![1]), match![2]));
     }

@@ -281,6 +281,15 @@ describe('demo backend', () => {
     expect(resolved.next_before).toBeNull();
   });
 
+  it('keeps webhook delivery disabled and rejects test requests locally', async () => {
+    const http = client();
+    const path = '/api/alerts/webhook';
+    const before = await get(http, path);
+    expect(before).toMatchObject({ mode: 'disabled', test: 'idle', delivered: 0 });
+    expect(await statusOf(firstValueFrom(http.post(path + '/test', null)))).toBe(409);
+    expect(await get(http, path)).toEqual(before);
+  });
+
   it('moves alerts through acknowledge and resolve', async () => {
     const http = client();
 
