@@ -23,7 +23,7 @@ Use browser **Back** to return to the filtered graph with the printer selected. 
 
 Both **Devices** and **Topology** show **Partial** because the simulated server could not read its IPv6 default routes. Its IPv4 routes and TCP observations are still available. In [Topology](https://argowei.github.io/topology/), select **Lab router** to check the gateway label, then **Build server** to see one matching TCP session.
 
-When using a keyboard, press **Tab** on first load to reach **Skip to main content**. A new dashboard view starts at the top. Changing inventory filters keeps focus on the control.
+Press **Tab** on first load to reach **Skip to main content**. A new dashboard view starts at the top. In [Devices](https://argowei.github.io/devices/), tab to a device name. The whole row or phone card highlights. Wait for the observation time to change, then press **Enter** to open the focused profile. The demo keeps the same devices across refreshes.
 
 In the [Office printer timeline](https://argowei.github.io/events/?device=4), expand **Offline evidence** on the newest event. Three missed scans met the count minimum exactly. Ten minutes of silence exceeded the 90-second minimum. The two timestamps let you check that interval. These observations explain the decision, but cannot distinguish sleep from disconnection.
 
