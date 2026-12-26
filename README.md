@@ -13,6 +13,8 @@ The demo uses only synthetic devices, documentation IP addresses (`192.0.2.0/24`
 
 To try the editor, change the label on the [Office printer](https://argowei.github.io/devices/4/) and follow **All devices**. Choose **Keep editing** or press Escape to return to the draft. **Discard changes** leaves the profile without applying the edits. **Save** updates only the current simulation. Reloading resets both saved changes and drafts.
 
+When using a keyboard, press **Tab** on first load to reach **Skip to main content**. A new dashboard view starts at the top. Changing inventory filters keeps focus on the control.
+
 You can also open the [topology](https://argowei.github.io/topology/) or [timeline](https://argowei.github.io/events/) directly. A shared link preserves the view and any status or trust filters. It opens a fresh simulation, so edits made in another tab are absent.
 
 The time series is a fixed scenario relative to the page load. The simulated Wi-Fi interface failure illustrates how the dashboard handles incomplete discovery. Neither the topology nor the event counts say anything about the visitor’s actual network.
@@ -33,7 +35,7 @@ npm run build
 
 `npm start` serves the demo locally. If the pinned commit is already in a local application checkout, pass that checkout to `bash scripts/prepare-frontend.sh ../argowei`.
 
-The production build writes to `.build/frontend/dist/frontend/browser/`. [The postbuild script](scripts/build-pages.mjs) creates a directory index for each [dashboard view](demo/src/app/demo/demo-pages.ts) and each seeded device. GitHub Pages can then serve direct visits and reloads with HTTP 200. Only the HTML entry point varies by page. All views load the same JavaScript and CSS assets from the site root. Unknown paths still use the router fallback in `404.html` and return HTTP 404.
+The production build writes to `.build/frontend/dist/frontend/browser/`. [The postbuild script](scripts/build-pages.mjs) creates a directory index for each dashboard view in the pinned frontend’s `src/app/page-titles.ts` and each seeded device. GitHub Pages can then serve direct visits and reloads with HTTP 200. Only the HTML entry point varies by page. All views load the same JavaScript and CSS assets from the site root. Unknown paths still use the router fallback in `404.html` and return HTTP 404.
 
 ## Publish
 

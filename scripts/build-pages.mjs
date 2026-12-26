@@ -3,7 +3,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { createDemoState } from './src/app/demo/demo-data.ts';
-import { pageNames, pageTitle } from './src/app/demo/demo-pages.ts';
+import { pageNames, pageTitle } from './src/app/page-titles.ts';
 
 const output = 'dist/frontend/browser';
 const index = join(output, 'index.html');
