@@ -15,7 +15,9 @@ In [Alerts](https://argowei.github.io/alerts/), **Active** includes one open ale
 
 Return to **Active** and expand **Unavailable actions** on the Office printer. Choose **Restrict**, then open the printer from **Resolved**. Its simulated trust level is now **restricted**. Network access stays unchanged. The controls under **Alert only** leave trust unchanged.
 
-To try the editor, change the label on the [Office printer](https://argowei.github.io/devices/4/) and follow **All devices**. Choose **Keep editing** or press Escape to return to the draft. **Discard changes** leaves the profile without applying the edits. **Save** updates only the current simulation. Reloading resets both saved changes and drafts.
+To try the editor, change the label on the [Office printer](https://argowei.github.io/devices/4/) and follow **All devices**. Choose **Keep editing** or press Escape to return to the draft. **Discard changes** leaves the profile without applying the edits.
+
+On the printer profile, set **Label** to `Atrium printer` and choose **Save**. Open **Topology** from the navigation menu and search for `Atrium`. Select the printer and follow **Open in inventory**. On a phone, use **Details** below the graph to reach the link. The profile keeps the new label in the same tab. Reloading or opening a new tab starts a fresh simulation.
 
 When using a keyboard, press **Tab** on first load to reach **Skip to main content**. A new dashboard view starts at the top. Changing inventory filters keeps focus on the control.
 
