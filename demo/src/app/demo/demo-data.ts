@@ -214,8 +214,6 @@ function seedDevice(seed: DeviceSeed, index: number, now: number, groups: Group[
 function newDeviceAlert(
   id: number,
   device: Device,
-  createdAgo: number,
-  now: number,
   state: Pick<
     Alert,
     'status' | 'acknowledged_at' | 'acknowledged_by' | 'resolved_at' | 'resolved_by'
@@ -225,7 +223,7 @@ function newDeviceAlert(
     id,
     type: 'device.new',
     severity: 'warning',
-    created_at: iso(now, createdAgo),
+    created_at: device.first_seen,
     ...state,
     device: {
       id: device.id,
@@ -282,7 +280,7 @@ export function createDemoState(now = Date.now()): DemoState {
   }));
 
   const devices = SEEDS.map((seed, index) => seedDevice(seed, index, now, groups));
-  const [, , laptop, printer, sensor] = devices;
+  const [, server, laptop, printer, sensor] = devices;
   const lastSuccess = iso(now, MINUTE);
   const lastFailure = iso(now, 2 * MINUTE);
   const discovery: DiscoveryInterfaceStatus[] = [
@@ -315,26 +313,33 @@ export function createDemoState(now = Date.now()): DemoState {
   ];
 
   const alerts: Alert[] = [
-    newDeviceAlert(3, printer, 5 * DAY, now, {
-      status: 'open',
-      acknowledged_at: null,
-      acknowledged_by: null,
-      resolved_at: null,
-      resolved_by: null,
-    }),
-    newDeviceAlert(2, sensor, 2 * DAY, now, {
+    newDeviceAlert(4, sensor, {
       status: 'acknowledged',
       acknowledged_at: iso(now, 2 * DAY - 20 * MINUTE),
       acknowledged_by: DEMO_USERNAME,
       resolved_at: null,
       resolved_by: null,
     }),
-    newDeviceAlert(1, laptop, 7 * DAY, now, {
+    newDeviceAlert(3, printer, {
+      status: 'open',
+      acknowledged_at: null,
+      acknowledged_by: null,
+      resolved_at: null,
+      resolved_by: null,
+    }),
+    newDeviceAlert(2, laptop, {
       status: 'resolved',
       acknowledged_at: iso(now, 7 * DAY - 5 * MINUTE),
       acknowledged_by: DEMO_USERNAME,
       resolved_at: iso(now, 7 * DAY - 10 * MINUTE),
       resolved_by: DEMO_USERNAME,
+    }),
+    newDeviceAlert(1, server, {
+      status: 'acknowledged',
+      acknowledged_at: iso(now, 10 * DAY - 5 * MINUTE),
+      acknowledged_by: DEMO_USERNAME,
+      resolved_at: null,
+      resolved_by: null,
     }),
   ];
 
@@ -360,7 +365,6 @@ export function createDemoState(now = Date.now()): DemoState {
     },
     payload,
   });
-  const [, server] = devices;
   // The laptop and sensor leave and rejoin at different times. Their
   // latest transitions agree with the recorded inventory at launch.
   const offline = (id: number, device: Device, hoursAgo: number) =>

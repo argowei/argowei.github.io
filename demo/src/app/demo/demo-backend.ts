@@ -33,7 +33,8 @@ import {
   startScan,
 } from './demo-features';
 
-const PAGE_SIZE = 50;
+// Keep both active and older pages reachable with this small fixture.
+const ALERT_PAGE_SIZE = 2;
 
 /**
  * An in-memory stand-in for the API, used by the static demo. It answers the
@@ -261,7 +262,7 @@ function listAlerts(state: DemoState, url: URL) {
   const matching = state.alerts
     .filter((alert) => wanted(alert) && alert.id < before)
     .sort((a, b) => b.id - a.id);
-  const items = matching.slice(0, PAGE_SIZE);
+  const items = matching.slice(0, ALERT_PAGE_SIZE);
   const more = matching.length > items.length;
 
   return { items, next_before: more ? items[items.length - 1].id : null };

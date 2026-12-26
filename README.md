@@ -11,6 +11,8 @@ The demo uses only synthetic devices, documentation IP addresses (`192.0.2.0/24`
 3. Return to the overview and select **Needs review** to see [devices with unknown or suspicious trust](https://argowei.github.io/devices/?trust=review). Open the Office printer, change **Trust level** to **normal** and choose **Save**. Follow **Needs review** above the profile. The printer has left the review list. Select **Clear filters** to see it in the full inventory.
 4. Return to the overview, switch to **7d** and use **Export report**. The Markdown file contains aggregate counts and timestamps and identifies the synthetic source. The selected period covers the whole chart.
 
+In [Alerts](https://argowei.github.io/alerts/), **Active** includes one open alert and two acknowledged alerts. The sidebar counts only the open one. The demo uses two alerts per page. Choose **Load more** to see the older Build server alert. Automatic list updates pause while you read. Choose **Show latest** to return to the first page, then **Resolved** to see the Test laptop.
+
 To try the editor, change the label on the [Office printer](https://argowei.github.io/devices/4/) and follow **All devices**. Choose **Keep editing** or press Escape to return to the draft. **Discard changes** leaves the profile without applying the edits. **Save** updates only the current simulation. Reloading resets both saved changes and drafts.
 
 When using a keyboard, press **Tab** on first load to reach **Skip to main content**. A new dashboard view starts at the top. Changing inventory filters keeps focus on the control.
