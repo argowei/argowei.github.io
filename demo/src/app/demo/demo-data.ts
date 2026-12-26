@@ -143,7 +143,7 @@ const SEEDS: DeviceSeed[] = [
     evidence: [{ kind: 'hostname', detail: 'Name contains "printer"', weight: 70 }],
     group: UNASSIGNED_GROUP_ID,
     firstSeenAgo: 5 * DAY,
-    lastSeenAgo: 3 * HOUR,
+    lastSeenAgo: 3 * HOUR + 10 * MINUTE,
   },
   {
     name: 'lab-sensor',
@@ -236,7 +236,7 @@ function newDeviceAlert(
     payload: {
       mac: device.mac_address,
       vendor: device.vendor,
-      interface: 'lab0',
+      interface: 'demo-lan',
       ip: device.addresses[0].ip_address,
       suggested_actions: [
         {
@@ -361,8 +361,23 @@ export function createDemoState(now = Date.now()): DemoState {
     payload,
   });
   const [, server] = devices;
+  // The laptop and sensor leave and rejoin at different times. Their
+  // latest transitions agree with the recorded inventory at launch.
+  const online = (id: number, device: Device, hoursAgo: number) =>
+    event(id, device, 'device.online', 'info', hoursAgo * HOUR, {
+      ip: device.addresses[0].ip_address,
+      interface: 'demo-lan',
+    });
+  const offline = (id: number, device: Device, hoursAgo: number) =>
+    event(id, device, 'device.offline', 'info', hoursAgo * HOUR, {
+      interface: 'demo-lan',
+      last_seen: iso(now, hoursAgo * HOUR + 10 * MINUTE),
+      policy: { offline_after_missed_scans: 3, offline_after_secs: 90 },
+      missed_scans: 3,
+      silent_for_secs: 600,
+    });
   const events = [
-    event(5, server, 'port.opened', 'warning', 20 * MINUTE, {
+    event(19, server, 'port.opened', 'warning', 20 * MINUTE, {
       scan_id: 2,
       previous_scan_id: 1,
       target: '192.0.2.2',
@@ -370,17 +385,28 @@ export function createDemoState(now = Date.now()): DemoState {
       port: 80,
       service: { service: 'http', product: 'nginx', version: '1.27' },
     }),
-    event(4, server, 'scan.completed', 'info', 20 * MINUTE, {
+    event(18, server, 'scan.completed', 'info', 20 * MINUTE, {
       scan_id: 2,
       profile: 'service',
       target: '192.0.2.2',
       open_ports: [22, 80],
       duration_secs: 1.4,
     }),
-    event(3, printer, 'device.offline', 'warning', 3 * HOUR, {
-      missed_scans: 2,
-      silent_for_secs: 3600,
-    }),
+    online(17, laptop, 0.9),
+    offline(16, printer, 3),
+    online(15, sensor, 4.5),
+    offline(14, sensor, 5),
+    offline(13, laptop, 5.3),
+    online(12, laptop, 7.5),
+    online(11, printer, 10.25),
+    online(10, sensor, 10.5),
+    offline(9, sensor, 11),
+    offline(8, printer, 13.25),
+    offline(7, laptop, 15),
+    online(6, laptop, 17.5),
+    online(5, sensor, 18.5),
+    offline(4, sensor, 19.3),
+    offline(3, laptop, 23),
     event(2, server, 'scan.completed', 'info', DAY, {
       scan_id: 1,
       profile: 'service',
@@ -390,7 +416,7 @@ export function createDemoState(now = Date.now()): DemoState {
     }),
     event(1, sensor, 'device.discovered', 'info', 2 * DAY, {
       ip: '192.0.2.5',
-      interface: 'lab0',
+      interface: 'demo-lan',
       baseline: false,
     }),
   ];

@@ -13,16 +13,18 @@
      "lint": "eslint .",
 --- a/src/app/app.config.ts
 +++ b/src/app/app.config.ts
-@@ -4,11 +4,12 @@
+@@ -4,11 +4,14 @@
  
  import { routes } from './app.routes';
  import { authInterceptor } from './core/auth.interceptor';
++import { SYNTHETIC_DATA } from './core/data-source';
 +import { backendInterceptors } from './environment';
  
  export const appConfig: ApplicationConfig = {
    providers: [
      provideBrowserGlobalErrorListeners(),
 -    provideHttpClient(withInterceptors([authInterceptor])),
++    { provide: SYNTHETIC_DATA, useValue: true },
 +    provideHttpClient(withInterceptors([authInterceptor, ...backendInterceptors])),
      provideRouter(routes, withComponentInputBinding()),
    ],
@@ -38,21 +40,27 @@
  
  const SIDEBAR_PREFERENCE = 'argowei.sidebar.collapsed';
  const MOBILE_NAVIGATION = '(max-width: 780px)';
-@@ -228,6 +230,13 @@
+@@ -244,6 +246,19 @@
          </dialog>
        }
        <main>
 +        @if (demo) {
 +          <p class="demo-banner" role="note">
-+            Synthetic demo. Observations and scans are simulated. Schedules never run and changes
-+            are lost on reload.
-+            <a href="https://github.com/argowei/argowei">Source on GitHub</a>
++            <strong
++              ><svg viewBox="0 0 24 24" aria-hidden="true">
++                <path d="M8 3h8m-6 0v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M7 15h10" /></svg
++              >Synthetic demo</strong
++            >
++            <span>Simulated data and scans. Schedules stay idle. Reload to reset.</span>
++            <a href="https://github.com/argowei/argowei"
++              >View source <span aria-hidden="true">↗</span></a
++            >
 +          </p>
 +        }
          <router-outlet />
        </main>
      </div>
-@@ -241,6 +250,7 @@
+@@ -257,6 +272,7 @@
    private readonly alerts = inject(AlertsService);
    private readonly alertPollMs = inject(ALERT_POLL_MS);
  
@@ -104,16 +112,49 @@
      <link rel="icon" type="image/png" href="argowei-owl.png" />
 --- a/src/styles.css
 +++ b/src/styles.css
-@@ -488,3 +488,12 @@
+@@ -468,3 +468,45 @@
      animation: none !important;
    }
  }
 +
 +app-root .demo-banner {
-+  margin: 0 0 1rem;
-+  padding: 0.55rem 0.7rem;
-+  border: 1px solid var(--border);
-+  border-radius: 0.55rem;
-+  color: var(--muted);
++  display: flex;
++  align-items: center;
++  gap: 0.35rem 1rem;
++  flex-wrap: wrap;
++  padding: 0.65rem 0.95rem;
++  margin: 0 0 1.5rem;
++  border-radius: 0.65rem;
++  background: #192437;
++  border: 1px solid #293d59;
++  color: #b6c4d9;
 +  font-size: 0.79rem;
++}
++.demo-banner strong {
++  display: inline-flex;
++  align-items: center;
++  gap: 0.55rem;
++  font-weight: 600;
++  color: var(--accent-text);
++}
++.demo-banner svg {
++  width: 16px;
++  height: 16px;
++  fill: none;
++  stroke: var(--accent);
++  stroke-width: 1.75;
++  stroke-linecap: round;
++}
++.demo-banner a {
++  margin-left: auto;
++}
++@media (max-width: 720px) {
++  app-root .demo-banner {
++    margin-bottom: 1rem;
++    line-height: 1.45;
++  }
++  .demo-banner > span {
++    order: 1;
++    width: 100%;
++  }
 +}
