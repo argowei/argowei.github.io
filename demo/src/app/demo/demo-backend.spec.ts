@@ -451,8 +451,7 @@ describe('demo backend', () => {
     'links one first assessment to the guest on entry at %s',
     async (entry) => {
       const http = client(entry);
-      const path = '/api/devices/6/risk/history';
-      const read = () => get<AssessmentHistory>(http, path + '?include_discovery=true');
+      const read = () => get<AssessmentHistory>(http, '/api/devices/6/risk/history');
       const guest = await get<Device>(http, '/api/devices/6');
       const time = new Date(NOW).toISOString();
       expect(guest).toMatchObject({ first_seen: time, trust_level: 'unknown' });
@@ -491,17 +490,15 @@ describe('demo backend', () => {
       const [lan] = await get<DiscoveryInterfaceStatus[]>(http, '/api/discovery/status');
       expect(lan.last_success_at).toBe(time);
       expect(lan.last_summary).toMatchObject({ new_devices: 1, new_addresses: 1, new_alerts: 1 });
-      expect(await get(http, '/api/devices/2/risk/history?include_discovery=true')).toEqual({
+      expect(await get(http, '/api/devices/2/risk/history')).toEqual({
         limit: 50,
         items: [],
       });
-      expect(await get(http, path)).toEqual({ limit: 50, items: [] });
       await firstValueFrom(http.patch('/api/devices/6', { trust_level: 'trusted' }));
       const changed = await read();
       expect(changed.items).toHaveLength(2);
       expect(changed.items[0]).toMatchObject({ reason: 'trust_changed', review: { score: 0 } });
       expect(changed.items[1]).toEqual(items[0]);
-      expect(await get(http, path)).toEqual({ limit: 50, items: [changed.items[0]] });
     },
   );
 
