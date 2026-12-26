@@ -1,9 +1,15 @@
 import type { Device } from '../core/device.models';
-import type { DeviceRisk } from '../core/risk.models';
+import type { DeviceRisk, RiskWeights } from '../core/risk.models';
 import type { ScanWithPorts } from '../core/scan.models';
 import type { DemoState } from './demo-data';
 
 const DAY = 24 * 60 * 60 * 1000;
+const WEIGHTS: Readonly<RiskWeights> = {
+  unknown_device: 20,
+  unknown_vendor: 15,
+  new_open_port: 20,
+  trusted_discount: 20,
+};
 type FinishedScan = ScanWithPorts & { finished_at: string };
 
 /**
@@ -21,21 +27,23 @@ export function demoRisk(state: DemoState, device: Device, now = Date.now()): De
   const gaps: DeviceRisk['gaps'] = ['local_address'];
 
   if (device.trust_level === 'unknown')
-    contributions.push({ signal: 'unknown_device', points: 20 });
+    contributions.push({ signal: 'unknown_device', points: WEIGHTS.unknown_device });
   const { ports } = evidence;
   if (ports.state === 'compared') {
     if (ports.uncompared) gaps.push('uncompared_ports');
-    if (ports.opened) contributions.push({ signal: 'new_open_port', points: 20 });
+    if (ports.opened)
+      contributions.push({ signal: 'new_open_port', points: WEIGHTS.new_open_port });
   } else {
     gaps.push(ports.state === 'target_changed' ? 'target_changed' : 'no_scan_comparison');
   }
   if (device.trust_level === 'trusted')
-    contributions.push({ signal: 'manually_trusted', points: -20 });
+    contributions.push({ signal: 'manually_trusted', points: -WEIGHTS.trusted_discount });
 
   return {
     device_id: device.id,
     evaluated_at: new Date(now).toISOString(),
     trust_level: device.trust_level,
+    weights: { ...WEIGHTS },
     score: Math.max(
       0,
       contributions.reduce((sum, item) => sum + item.points, 0),
