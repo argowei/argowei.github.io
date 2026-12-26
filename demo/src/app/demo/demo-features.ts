@@ -44,6 +44,9 @@ export function listEvents(state: DemoState, query: URLSearchParams): EventPage 
   if (before !== null && after !== null) throw new DemoFault(400, 'use either before or after');
   const from = query.get('from');
   const to = query.get('to');
+  const rawLimit = query.get('limit');
+  if (rawLimit && !/^-?\d+$/.test(rawLimit)) throw new DemoFault(400, 'limit must be a number');
+  const limit = rawLimit ? Math.min(200, Math.max(1, Number(rawLimit))) : PAGE_SIZE;
   const items = state.events
     .filter(
       (event) =>
@@ -56,8 +59,8 @@ export function listEvents(state: DemoState, query: URLSearchParams): EventPage 
         (after === null || event.id > after),
     )
     .sort((a, b) => b.id - a.id);
-  const more = items.length > PAGE_SIZE;
-  const page = items.slice(0, PAGE_SIZE);
+  const more = items.length > limit;
+  const page = items.slice(0, limit);
   return {
     items: page,
     next_before: more && after === null ? page.at(-1)!.cursor : null,
@@ -197,7 +200,14 @@ export function compareScans(state: DemoState, id: number, against: number | nul
   const changed = right.flatMap((port) => {
     const prior = old.get(key(port));
     return prior && comparable && JSON.stringify(service(prior)) !== JSON.stringify(service(port))
-      ? [{ protocol: port.protocol, port: port.port, before: service(prior), after: service(port) }]
+      ? [
+          {
+            protocol: port.protocol,
+            port: port.port,
+            before: service(prior),
+            after: service(port),
+          },
+        ]
       : [];
   });
   return {

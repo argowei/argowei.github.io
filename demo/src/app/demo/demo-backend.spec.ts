@@ -54,6 +54,37 @@ describe('demo data', () => {
     }
   });
 
+  it('keeps the most recent presence transition in sync with inventory', () => {
+    const { events, devices } = createDemoState(NOW);
+    for (const device of devices) {
+      const latest = events.find(
+        (e) => e.device?.id === device.id && ['device.online', 'device.offline'].includes(e.type),
+      );
+      if (latest) expect(latest.type).toBe(device.is_online ? 'device.online' : 'device.offline');
+    }
+    expect(events.map((e) => e.occurred_at)).toEqual(
+      events
+        .map((e) => e.occurred_at)
+        .sort()
+        .reverse(),
+    );
+  });
+
+  it('records each return against the preceding departure of that device', () => {
+    const { events } = createDemoState(NOW);
+    for (const entry of events.filter((item) => item.type === 'device.online')) {
+      const previous = events.find(
+        (item) =>
+          item.device?.id === entry.device?.id &&
+          item.id < entry.id &&
+          item.type === 'device.offline',
+      );
+      expect(previous).toBeDefined();
+      expect(entry.payload['scan_id']).toBeTypeOf('number');
+      expect(entry.payload['last_seen_before']).toBe(previous?.payload['last_seen']);
+    }
+  });
+
   it('puts every device in an existing group and counts them', () => {
     const { devices, groups } = createDemoState(NOW);
 
@@ -230,10 +261,34 @@ describe('demo backend', () => {
     expect(await statusOf(firstValueFrom(http.post('/api/alerts/999/resolve', null)))).toBe(404);
   });
 
+  it('uses Angular request parameters when applying the overview window and page limit', async () => {
+    const http = client();
+    const params = {
+      from: new Date(NOW - 24 * 3600000).toISOString(),
+      to: new Date(NOW).toISOString(),
+      limit: 200,
+    };
+    const day = await firstValueFrom(http.get<EventPage>('/api/events', { params }));
+    expect(day.items).toHaveLength(18);
+    expect(day.items.filter((item) => item.severity !== 'info').map((item) => item.type)).toEqual([
+      'port.opened',
+    ]);
+    expect(day.items.every((item) => item.occurred_at >= params.from)).toBe(true);
+    const limited = await firstValueFrom(
+      http.get<EventPage>('/api/events', { params: { ...params, limit: 2 } }),
+    );
+    expect(limited.items).toEqual(day.items.slice(0, 2));
+    expect(limited.next_before).toBe(limited.items[1].cursor);
+  });
+
   it('serves the new timeline with filters and cursor paging', async () => {
     const http = client();
     const page = await get<EventPage>(http, '/api/events');
-    expect(page.items.map((event) => event.id)).toEqual([5, 4, 3, 2, 1]);
+    const ids = page.items.map((event) => event.id);
+    expect(ids).toEqual(Array.from({ length: 19 }, (_, i) => 19 - i));
+    const first = await get<EventPage>(http, '/api/events?limit=3');
+    expect(first.items).toEqual(page.items.slice(0, 3));
+    expect(first.next_before).toBe(first.items[2].cursor);
     expect(
       (await get<EventPage>(http, '/api/events?device=2&type=scan.completed')).items,
     ).toHaveLength(2);
@@ -241,10 +296,10 @@ describe('demo backend', () => {
       (await get<EventPage>(http, `/api/events?before=${page.items[2].cursor}`)).items.map(
         (event) => event.id,
       ),
-    ).toEqual([2, 1]);
+    ).toEqual(ids.slice(3));
     expect(
-      (await get<EventPage>(http, '/api/events?after=3')).items.map((event) => event.id),
-    ).toEqual([5, 4]);
+      (await get<EventPage>(http, '/api/events?after=17')).items.map((event) => event.id),
+    ).toEqual([19, 18]);
     expect(await statusOf(get(http, '/api/events?before=nope'))).toBe(400);
     expect(await get(http, '/api/events/types')).toContainEqual({
       type: 'port.opened',
@@ -268,7 +323,7 @@ describe('demo backend', () => {
     );
     expect(started.status).toBe('completed');
     expect((await get<Scan[]>(http, '/api/devices/2/scans'))[0].id).toBe(started.id);
-    expect((await get<EventPage>(http, '/api/events?after=5')).items[0].payload['scan_id']).toBe(
+    expect((await get<EventPage>(http, '/api/events?after=19')).items[0].payload['scan_id']).toBe(
       started.id,
     );
     expect(await statusOf(get(http, '/api/scans/999'))).toBe(404);

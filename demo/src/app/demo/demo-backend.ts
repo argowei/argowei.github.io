@@ -46,7 +46,7 @@ export function createDemoBackend(now = Date.now()): HttpInterceptorFn {
   let signedIn = true;
 
   return (request, next) => {
-    const url = new URL(request.url, 'http://demo.invalid');
+    const url = new URL(request.urlWithParams, 'http://demo.invalid');
     if (url.pathname !== API_BASE && !url.pathname.startsWith(`${API_BASE}/`)) {
       return next(request);
     }
