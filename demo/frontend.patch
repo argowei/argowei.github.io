@@ -77,6 +77,18 @@
 -  return `${name} · Argowei`;
 +  return `${name} · Argowei Demo`;
  }
+--- a/src/app/features/devices/device-scans.ts
++++ b/src/app/features/devices/device-scans.ts
+@@ -55,7 +55,6 @@
+         </form>
+         <p class="hint">
+-          Scans only reach this device's address on the local network and run without special
+-          privileges (TCP connect scans, no OS detection). Firewalls can hide ports, so a missing
+-          port is not proof that nothing listens.
++          This simulation reuses the last sample ports or starts with an empty list. No device is
++          contacted. Open Risk to review the latest comparison.
+         </p>
+         @if (startError()) {
 --- a/src/app/features/schedules/schedule-list.ts
 +++ b/src/app/features/schedules/schedule-list.ts
 @@ -22,6 +22,7 @@

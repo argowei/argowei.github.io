@@ -488,7 +488,20 @@ export function createDemoState(now = Date.now()): DemoState {
       error: null,
       nmap_version: 'demo',
       open_ports: 1,
-      ports: [ssh],
+      // The review score requires an explicit earlier state for HTTP.
+      ports: [
+        ssh,
+        {
+          protocol: 'tcp',
+          port: 80,
+          state: 'closed',
+          reason: 'reset',
+          service: 'http',
+          product: null,
+          version: null,
+          extra_info: null,
+        },
+      ],
     },
   ];
   const nextAtThree = new Date(now);
