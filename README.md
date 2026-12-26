@@ -21,7 +21,7 @@ On the printer profile, set **Label** to `Atrium printer` and choose **Save**. O
 
 Use browser **Back** to return to the filtered graph with the printer selected. Clear the search, choose **Next** and open the Test laptop. Try changing the window width before going back. The graph finds the laptop on its current page. Open the laptop profile again, then choose **Topology** from the menu to start a fresh view. Reloading or opening a new tab resets the simulation.
 
-In **Devices** and **Topology**, **Partial** means the simulated server could not read its IPv6 default routes. Its IPv4 routes and TCP observations are still available. Select **Lab router** to check the gateway label, then **Build server** to see one matching TCP session.
+Both **Devices** and **Topology** show **Partial** because the simulated server could not read its IPv6 default routes. Its IPv4 routes and TCP observations are still available. In [Topology](https://argowei.github.io/topology/), select **Lab router** to check the gateway label, then **Build server** to see one matching TCP session.
 
 When using a keyboard, press **Tab** on first load to reach **Skip to main content**. A new dashboard view starts at the top. Changing inventory filters keeps focus on the control.
 
