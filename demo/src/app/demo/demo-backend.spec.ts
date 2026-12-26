@@ -237,12 +237,29 @@ describe('demo backend', () => {
     expect((await get<Device[]>(http, '/api/devices'))[0].notes).not.toBe('tampered');
   });
 
+  it('pages from the two newest active alerts to the older server without mixing views', async () => {
+    const http = client();
+    const active = await get<AlertPage>(http, '/api/alerts?status=active');
+    expect(active.items.map((row) => row.device?.id)).toEqual([5, 4]);
+    expect(active.next_before).toBe(active.items[1].id);
+    const older = await get<AlertPage>(
+      http,
+      `/api/alerts?status=active&before=${active.next_before}`,
+    );
+    expect(older.items.map((row) => row.device?.id)).toEqual([2]);
+    expect(older.next_before).toBeNull();
+    const times = [...active.items, ...older.items].map((row) => row.created_at);
+    expect(times).toEqual([...times].sort().reverse());
+    const resolved = await get<AlertPage>(http, '/api/alerts?status=resolved');
+    expect(resolved.items.map((row) => row.device?.id)).toEqual([3]);
+    expect(resolved.next_before).toBeNull();
+  });
+
   it('moves alerts through acknowledge and resolve', async () => {
     const http = client();
 
     const active = await get<AlertPage>(http, '/api/alerts?status=active');
     expect(active.items.map((a) => a.status).sort()).toEqual(['acknowledged', 'open']);
-    expect(active.next_before).toBeNull();
     const open = active.items.find((a) => a.status === 'open') as Alert;
 
     const acknowledged = await firstValueFrom(
@@ -255,7 +272,7 @@ describe('demo backend', () => {
     expect(resolved.status).toBe('resolved');
 
     const status = await get<AlertsStatus>(http, '/api/alerts/status');
-    expect(status).toMatchObject({ open: 0, acknowledged: 1 });
+    expect(status).toMatchObject({ open: 0, acknowledged: 2 });
     const done = await get<AlertPage>(http, '/api/alerts?status=resolved');
     expect(done.items.map((a) => a.id)).toContain(open.id);
     expect(await statusOf(firstValueFrom(http.post('/api/alerts/999/resolve', null)))).toBe(404);
