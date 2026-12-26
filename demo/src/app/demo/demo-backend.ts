@@ -89,6 +89,12 @@ export function createDemoBackend(now = Date.now()): HttpInterceptorFn {
     if (route('GET', /^\/observations$/)) {
       return answer((): ObservationSnapshot => ({
         checkedAt: new Date().toISOString(),
+        sources: {
+          neighborCache: true,
+          ipv4DefaultRoutes: true,
+          ipv6DefaultRoutes: false,
+          tcpSessions: true,
+        },
         interfaces: state.discovery.map(({ interface: name }, index) => ({
           name,
           devices: Object.fromEntries(
