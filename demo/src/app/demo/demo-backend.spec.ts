@@ -393,6 +393,12 @@ describe('demo backend', () => {
       expect(initial).toMatchObject({
         score: 0,
         trust_level: 'trusted',
+        weights: {
+          unknown_device: 20,
+          unknown_vendor: 15,
+          new_open_port: 20,
+          trusted_discount: 20,
+        },
         contributions: [
           { signal: 'new_open_port', points: 20 },
           { signal: 'manually_trusted', points: -20 },
@@ -411,6 +417,7 @@ describe('demo backend', () => {
       await firstValueFrom(http.post('/api/devices/2/scans', { profile: 'service' }));
       expect(await read()).toMatchObject({
         score: 20,
+        weights: initial.weights,
         contributions: [{ signal: 'unknown_device', points: 20 }],
         ports: { state: 'compared', opened: 0 },
         ports_expire_at: '2026-06-02T11:56:00.000Z',
