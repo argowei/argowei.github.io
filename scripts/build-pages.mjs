@@ -29,7 +29,7 @@ function publish(path, pattern) {
 
 for (const pattern of pageNames.keys()) {
   if (pattern === 'devices/:id') {
-    for (const device of createDemoState().devices) {
+    for (const device of createDemoState(Date.now(), true).devices) {
       publish(`devices/${device.id}`, pattern);
     }
   } else {

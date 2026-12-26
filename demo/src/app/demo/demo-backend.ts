@@ -14,6 +14,8 @@ import { DEVICE_TYPES, Device, DevicePatch, TRUST_LEVELS } from '../core/device.
 import { ScanProfile } from '../core/scan.models';
 import { ScheduleInput } from '../core/schedule.models';
 import {
+  ARRIVAL_ID,
+  ARRIVAL_PATH,
   DEMO_USERNAME,
   DemoState,
   alertsStatus,
@@ -43,8 +45,10 @@ const ALERT_PAGE_SIZE = 2;
  * the lifetime of the page: a reload starts over. It is not a model of the
  * real API's validation, only of its response shapes.
  */
-export function createDemoBackend(now = Date.now()): HttpInterceptorFn {
-  const state = createDemoState(now);
+export function createDemoBackend(now = Date.now(), entryPath = '/'): HttpInterceptorFn {
+  const withArrival = entryPath === ARRIVAL_PATH || entryPath + '/' === ARRIVAL_PATH;
+  const state = createDemoState(now, withArrival);
+  if (withArrival) saveAssessment(state, state.devices[ARRIVAL_ID - 1], 'device_discovered', now);
   let signedIn = true;
 
   return (request, next) => {
@@ -127,7 +131,11 @@ export function createDemoBackend(now = Date.now()): HttpInterceptorFn {
     }
     if ((match = route('GET', /^\/devices\/(\d+)\/risk\/history$/))) {
       return authenticated(() =>
-        withDevice(state, match![1], (device) => ok(assessmentHistory(state, device))),
+        withDevice(state, match![1], (device) =>
+          ok(
+            assessmentHistory(state, device, url.searchParams.get('include_discovery') === 'true'),
+          ),
+        ),
       );
     }
     if ((match = route('PATCH', /^\/devices\/(\d+)$/))) {
@@ -213,7 +221,10 @@ export function createDemoBackend(now = Date.now()): HttpInterceptorFn {
 }
 
 /** The interceptor the demo build installs. */
-export const demoBackendInterceptor: HttpInterceptorFn = createDemoBackend();
+export const demoBackendInterceptor: HttpInterceptorFn = createDemoBackend(
+  Date.now(),
+  location.pathname,
+);
 
 function ok(body: unknown, status = 200): Observable<HttpEvent<unknown>> {
   return of(new HttpResponse({ status, body: structuredClone(body) }));
