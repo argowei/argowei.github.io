@@ -11,6 +11,8 @@ The demo uses only synthetic devices, documentation IP addresses (`192.0.2.0/24`
 3. Return to the overview and select **Needs review** to see [devices with unknown or suspicious trust](https://argowei.github.io/devices/?trust=review). Open a device, edit its trust level and return to check how the distribution changes.
 4. Switch to **7d** and use **Export report**. The Markdown file contains aggregate counts and timestamps and identifies the synthetic source. The selected period covers the whole chart.
 
+To try the editor, change the label on the [Office printer](https://argowei.github.io/devices/4/) and follow **All devices**. Choose **Keep editing** or press Escape to return to the draft. **Discard changes** leaves the profile without applying the edits. **Save** updates only the current simulation. Reloading resets both saved changes and drafts.
+
 You can also open the [topology](https://argowei.github.io/topology/) or [timeline](https://argowei.github.io/events/) directly. A shared link preserves the view and any status or trust filters. It opens a fresh simulation, so edits made in another tab are absent.
 
 The time series is a fixed scenario relative to the page load. The simulated Wi-Fi interface failure illustrates how the dashboard handles incomplete discovery. Neither the topology nor the event counts say anything about the visitor’s actual network.
