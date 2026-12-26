@@ -32,7 +32,7 @@ import {
   scanResult,
   startScan,
 } from './demo-features';
-import { demoRisk } from './demo-risk';
+import { assessmentHistory, demoRisk, saveAssessment } from './demo-risk';
 
 // Keep both active and older pages reachable with this small fixture.
 const ALERT_PAGE_SIZE = 2;
@@ -123,6 +123,11 @@ export function createDemoBackend(now = Date.now()): HttpInterceptorFn {
     if ((match = route('GET', /^\/devices\/(\d+)\/risk$/))) {
       return authenticated(() =>
         withDevice(state, match![1], (device) => ok(demoRisk(state, device))),
+      );
+    }
+    if ((match = route('GET', /^\/devices\/(\d+)\/risk\/history$/))) {
+      return authenticated(() =>
+        withDevice(state, match![1], (device) => ok(assessmentHistory(state, device))),
       );
     }
     if ((match = route('PATCH', /^\/devices\/(\d+)$/))) {
@@ -254,7 +259,10 @@ function patchDevice(
 
   if (patch.label !== undefined) device.label = patch.label?.trim() || null;
   if (patch.notes !== undefined) device.notes = patch.notes;
-  if (patch.trust_level !== undefined) device.trust_level = patch.trust_level;
+  if (patch.trust_level !== undefined && patch.trust_level !== device.trust_level) {
+    device.trust_level = patch.trust_level;
+    saveAssessment(state, device, 'trust_changed');
+  }
   if (patch.type_override !== undefined) device.type_override = patch.type_override;
   if (group) {
     device.group_id = group.id;

@@ -11,6 +11,7 @@ import {
 } from '../core/scan.models';
 import { CronPreview, ScanSchedule, ScheduleInput, ScheduleTarget } from '../core/schedule.models';
 import { DEMO_USERNAME, DemoState } from './demo-data';
+import { saveAssessment } from './demo-risk';
 
 export class DemoFault extends Error {
   constructor(
@@ -157,6 +158,7 @@ export function startScan(state: DemoState, deviceId: number, profile: ScanProfi
     ports,
   };
   state.scans.unshift(scan);
+  saveAssessment(state, device, 'scan_completed', Date.parse(now));
   recordEvent(state, deviceId, 'scan.completed', 'info', {
     scan_id: scan.id,
     profile,
