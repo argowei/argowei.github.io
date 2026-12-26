@@ -168,6 +168,24 @@ const SEEDS: DeviceSeed[] = [
 
 const iso = (now: number, ago: number) => new Date(now - ago).toISOString();
 
+// A direct visit to this profile starts the optional first-discovery example.
+export const ARRIVAL_ID = SEEDS.length + 1;
+export const ARRIVAL_PATH = `/devices/${ARRIVAL_ID}/`;
+export const ARRIVAL_SCAN_ID = 120;
+const GUEST: DeviceSeed = {
+  name: 'lab-guest',
+  label: 'New lab guest',
+  notes: '',
+  online: true,
+  trust: 'unknown',
+  type: 'unknown',
+  confidence: 0,
+  evidence: [],
+  group: UNASSIGNED_GROUP_ID,
+  firstSeenAgo: 0,
+  lastSeenAgo: 0,
+};
+
 function seedDevice(seed: DeviceSeed, index: number, now: number, groups: Group[]): Device {
   const id = index + 1;
   const first = iso(now, seed.firstSeenAgo);
@@ -270,7 +288,7 @@ function newDeviceAlert(
 }
 
 /** A fresh demo inventory, with all times relative to `now`. */
-export function createDemoState(now = Date.now()): DemoState {
+export function createDemoState(now = Date.now(), withArrival = false): DemoState {
   const groups: Group[] = SYSTEM_GROUPS.map(([slug, name, description, defaults], index) => ({
     id: index + 1,
     slug,
@@ -282,9 +300,10 @@ export function createDemoState(now = Date.now()): DemoState {
     created_at: iso(now, 30 * DAY),
   }));
 
-  const devices = SEEDS.map((seed, index) => seedDevice(seed, index, now, groups));
+  const seeds = withArrival ? [...SEEDS, GUEST] : SEEDS;
+  const devices = seeds.map((seed, index) => seedDevice(seed, index, now, groups));
   const [, server, laptop, printer, sensor] = devices;
-  const lastSuccess = iso(now, MINUTE);
+  const lastSuccess = iso(now, withArrival ? 0 : MINUTE);
   const lastFailure = iso(now, 2 * MINUTE);
   const discovery: DiscoveryInterfaceStatus[] = [
     {
@@ -293,10 +312,10 @@ export function createDemoState(now = Date.now()): DemoState {
       last_success_at: lastSuccess,
       last_summary: {
         hosts_seen: devices.filter((device) => device.is_online).length,
-        new_devices: 0,
-        new_addresses: 0,
+        new_devices: withArrival ? 1 : 0,
+        new_addresses: withArrival ? 1 : 0,
         reassigned_addresses: 0,
-        new_alerts: 0,
+        new_alerts: withArrival ? 1 : 0,
         came_online: 0,
         went_offline: 0,
       },
@@ -438,6 +457,26 @@ export function createDemoState(now = Date.now()): DemoState {
       baseline: false,
     }),
   ];
+  if (withArrival) {
+    const guest = devices[ARRIVAL_ID - 1];
+    alerts.unshift(
+      newDeviceAlert(5, guest, {
+        status: 'open',
+        acknowledged_at: null,
+        acknowledged_by: null,
+        resolved_at: null,
+        resolved_by: null,
+      }),
+    );
+    events.unshift(
+      event(20, guest, 'device.discovered', 'info', 0, {
+        scan_id: ARRIVAL_SCAN_ID,
+        ip: guest.addresses[0].ip_address,
+        interface: discovery[0].interface,
+        baseline: false,
+      }),
+    );
+  }
   const ssh = {
     protocol: 'tcp',
     port: 22,

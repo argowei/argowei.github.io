@@ -12,7 +12,7 @@ test('direct views and seeded devices load the root bundle with the correct titl
     ['topology', 'Network topology'],
     ['events', 'Timeline'],
     ['devices', 'Devices'],
-    ...createDemoState().devices.map(({ id }) => [`devices/${id}`, 'Device details']),
+    ...createDemoState(Date.now(), true).devices.map(({ id }) => [`devices/${id}`, 'Device details']),
   ];
   for (const [path, title] of links) {
     const expected = index.replace(

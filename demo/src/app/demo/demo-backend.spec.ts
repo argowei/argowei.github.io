@@ -22,9 +22,9 @@ import { demoRisk } from './demo-risk';
 
 const NOW = Date.parse('2026-06-01T12:00:00Z');
 
-function client(): HttpClient {
+function client(entryPath = '/'): HttpClient {
   TestBed.configureTestingModule({
-    providers: [provideHttpClient(withInterceptors([createDemoBackend(NOW)]))],
+    providers: [provideHttpClient(withInterceptors([createDemoBackend(NOW, entryPath)]))],
   });
   return TestBed.inject(HttpClient);
 }
@@ -442,7 +442,70 @@ describe('demo backend', () => {
     }
   });
 
-  it('only records successful trust changes or completed scans and caps each device independently', async () => {
+  it('does not add the guest to a regular visit', async () => {
+    const http = client('/devices/2/');
+    expect(await statusOf(get(http, '/api/devices/6'))).toBe(404);
+  });
+
+  it.each(['/devices/6/', '/devices/6'])(
+    'links one first assessment to the guest on entry at %s',
+    async (entry) => {
+      const http = client(entry);
+      const path = '/api/devices/6/risk/history';
+      const read = () => get<AssessmentHistory>(http, path + '?include_discovery=true');
+      const guest = await get<Device>(http, '/api/devices/6');
+      const time = new Date(NOW).toISOString();
+      expect(guest).toMatchObject({ first_seen: time, trust_level: 'unknown' });
+      const { items } = await read();
+      expect(items).toMatchObject([
+        {
+          reason: 'device_discovered',
+          schema_version: 1,
+          review: {
+            device_id: 6,
+            evaluated_at: time,
+            score: 20,
+            discovery: { scan_id: 120, observed_at: time },
+            weights: { unknown_device: 20 },
+            contributions: [{ signal: 'unknown_device', points: 20 }],
+            gaps: ['local_address', 'no_scan_comparison'],
+            scans: [],
+          },
+        },
+      ]);
+      expect(JSON.stringify(items)).not.toMatch(/192\.0\.2\.|02:00:00/);
+      const events = await get<EventPage>(http, '/api/events?device=6');
+      expect(events.items).toMatchObject([
+        {
+          type: 'device.discovered',
+          occurred_at: time,
+          payload: { scan_id: 120 },
+        },
+      ]);
+      const alerts = await get<AlertPage>(http, '/api/alerts?status=active');
+      expect(alerts.items[0]).toMatchObject({
+        status: 'open',
+        created_at: time,
+        device: { id: 6 },
+      });
+      const [lan] = await get<DiscoveryInterfaceStatus[]>(http, '/api/discovery/status');
+      expect(lan.last_success_at).toBe(time);
+      expect(lan.last_summary).toMatchObject({ new_devices: 1, new_addresses: 1, new_alerts: 1 });
+      expect(await get(http, '/api/devices/2/risk/history?include_discovery=true')).toEqual({
+        limit: 50,
+        items: [],
+      });
+      expect(await get(http, path)).toEqual({ limit: 50, items: [] });
+      await firstValueFrom(http.patch('/api/devices/6', { trust_level: 'trusted' }));
+      const changed = await read();
+      expect(changed.items).toHaveLength(2);
+      expect(changed.items[0]).toMatchObject({ reason: 'trust_changed', review: { score: 0 } });
+      expect(changed.items[1]).toEqual(items[0]);
+      expect(await get(http, path)).toEqual({ limit: 50, items: [changed.items[0]] });
+    },
+  );
+
+  it('only records successful trust changes or completed scans for existing devices and caps each independently', async () => {
     const http = client();
     const history = (id: number) =>
       get<AssessmentHistory>(http, '/api/devices/' + id + '/risk/history');

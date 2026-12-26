@@ -6,7 +6,7 @@ import type {
   SavedAssessment,
 } from '../core/risk.models';
 import type { ScanWithPorts } from '../core/scan.models';
-import type { DemoState } from './demo-data';
+import { ARRIVAL_SCAN_ID, type DemoState } from './demo-data';
 
 const DAY = 24 * 60 * 60 * 1000;
 const HISTORY_LIMIT = 50;
@@ -73,18 +73,30 @@ export function saveAssessment(
   now = Date.now(),
 ): void {
   const items = state.assessments.get(device.id) ?? [];
+  const review = demoRisk(state, device, now);
+  if (reason === 'device_discovered') {
+    review.discovery = { scan_id: ARRIVAL_SCAN_ID, observed_at: device.first_seen };
+  }
   items.unshift({
     id: state.nextAssessmentId++,
     reason,
     schema_version: 1,
-    review: demoRisk(state, device, now),
+    review,
   });
   items.splice(HISTORY_LIMIT);
   state.assessments.set(device.id, items);
 }
 
-export function assessmentHistory(state: DemoState, device: Device): AssessmentHistory {
-  return { limit: HISTORY_LIMIT, items: state.assessments.get(device.id) ?? [] };
+export function assessmentHistory(
+  state: DemoState,
+  device: Device,
+  includeDiscovery: boolean,
+): AssessmentHistory {
+  const items = state.assessments.get(device.id) ?? [];
+  return {
+    limit: HISTORY_LIMIT,
+    items: includeDiscovery ? items : items.filter((item) => item.reason !== 'device_discovered'),
+  };
 }
 
 type PortEvidence = Pick<DeviceRisk, 'ports' | 'ports_expire_at' | 'unavailable_reason'>;

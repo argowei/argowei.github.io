@@ -183,3 +183,20 @@
 +    width: 100%;
 +  }
 +}
+--- a/src/app/features/discovery/discovery-status.ts
++++ b/src/app/features/discovery/discovery-status.ts
+@@ -9,2 +9,3 @@
+ import { poll } from '../../core/poll';
++import { ARRIVAL_PATH } from '../../demo/demo-data';
+ import { TimeAgoPipe } from '../../shared/time-ago.pipe';
+@@ -22,2 +23,6 @@
+         <p class="page-description">Latest LAN discovery results by interface.</p>
++        <p class="hint">
++          <a [href]="arrivalPath" target="_blank" rel="noopener">Explore a first discovery</a>
++          in a new demo tab. Open Risk and expand Assessment history.
++        </p>
+       </div>
+@@ -161,2 +166,3 @@
+   private readonly http = inject(HttpClient);
++  protected readonly arrivalPath = ARRIVAL_PATH;
+   protected readonly snapshot = signal<DiscoveryInterfaceStatus[] | null>(null);
