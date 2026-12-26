@@ -165,11 +165,20 @@ describe('demo backend', () => {
     });
   });
 
-  it('uses only seeded inventory devices as topology peers', async () => {
+  it('keeps the seeded gateway and session visible without IPv6 routes', async () => {
     const http = client();
     const [gateway, server] = await get<Device[]>(http, '/api/devices');
-    const { interfaces, checkedAt } = await get<ObservationSnapshot>(http, '/api/observations');
+    const { interfaces, checkedAt, sources } = await get<ObservationSnapshot>(
+      http,
+      '/api/observations',
+    );
     expect(Date.parse(checkedAt!)).not.toBeNaN();
+    expect(sources).toEqual({
+      neighborCache: true,
+      ipv4DefaultRoutes: true,
+      ipv6DefaultRoutes: false,
+      tcpSessions: true,
+    });
     expect(interfaces.map((entry) => entry.name)).toEqual(['demo-lan', 'demo-wifi']);
     expect(interfaces[0].devices[gateway.id]).toMatchObject({
       gateway: true,
