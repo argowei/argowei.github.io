@@ -7,7 +7,7 @@ The demo uses only synthetic devices, documentation IP addresses (`192.0.2.0/24`
 ## Explore the simulation
 
 1. Open the [overview](https://argowei.github.io/overview/) and select the rightmost bar. The interval stays fixed while you inspect its events.
-2. Open the [Build server](https://argowei.github.io/devices/2/) and select **Scans**. Compare the simulated results to see when HTTP appeared.
+2. Open the [Build server](https://argowei.github.io/devices/2/) and select **Scans**. Compare the simulated results to see when HTTP appeared. In the [Build server timeline](https://argowei.github.io/events/?device=2), choose **warning** under **Severity** to isolate the port change. Switch **Device** to **Office printer**. No warning matches that device. Use **Clear filters** to return to the full timeline.
 3. Return to the overview and select **Needs review** to see [devices with unknown or suspicious trust](https://argowei.github.io/devices/?trust=review). Open the Office printer, change **Trust level** to **normal** and choose **Save**. Follow **Needs review** above the profile. The printer has left the review list. Select **Clear filters** to see it in the full inventory.
 4. Return to the overview, switch to **7d** and use **Export report**. The Markdown file contains aggregate counts and timestamps and identifies the synthetic source. The selected period covers the whole chart.
 
