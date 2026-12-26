@@ -70,6 +70,21 @@ describe('demo data', () => {
     );
   });
 
+  it('records each return against the preceding departure of that device', () => {
+    const { events } = createDemoState(NOW);
+    for (const entry of events.filter((item) => item.type === 'device.online')) {
+      const previous = events.find(
+        (item) =>
+          item.device?.id === entry.device?.id &&
+          item.id < entry.id &&
+          item.type === 'device.offline',
+      );
+      expect(previous).toBeDefined();
+      expect(entry.payload['scan_id']).toBeTypeOf('number');
+      expect(entry.payload['last_seen_before']).toBe(previous?.payload['last_seen']);
+    }
+  });
+
   it('puts every device in an existing group and counts them', () => {
     const { devices, groups } = createDemoState(NOW);
 
