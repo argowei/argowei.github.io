@@ -16,6 +16,7 @@ import { ObservationSnapshot } from '../core/observations.service';
 import { AssessmentHistory, DeviceRisk } from '../core/risk.models';
 import { Scan, ScanComparison, ScanWithPorts } from '../core/scan.models';
 import { CronPreview, ScanSchedule } from '../core/schedule.models';
+import { createDemoReview } from '../environment';
 import { createDemoBackend } from './demo-backend';
 import { createDemoState } from './demo-data';
 import { demoRisk } from './demo-risk';
@@ -41,6 +42,18 @@ async function statusOf(promise: Promise<unknown>): Promise<number> {
 }
 
 describe('demo data', () => {
+  it('starts each demo review just before the three most recent device changes', async () => {
+    const http = client();
+    const review = createDemoReview(NOW);
+    const initial = review.read()!;
+    const page = await get<EventPage>(http, '/api/events?after=' + initial.cursor);
+    expect(page.items.map((item) => item.device?.id)).toEqual([2, 2, 3, 4]);
+    expect(page.items.every((item) => item.occurred_at > initial.at)).toBe(true);
+    review.write({ cursor: page.items[0].cursor, at: new Date(NOW).toISOString() });
+    expect(review.read()).not.toEqual(initial);
+    expect(createDemoReview(NOW).read()).toEqual(initial);
+  });
+
   it('uses only documentation addresses and locally administered MACs', () => {
     const { devices } = createDemoState(NOW);
 
